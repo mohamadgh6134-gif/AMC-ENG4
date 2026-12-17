@@ -1,0 +1,1413 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>سامانه بررسی اقلام خودکفایی (FO-PE-003) | آرمان موتور ارگ</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- کتابخانه‌های اتصال به Firebase -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <style>
+    :root {
+      --primary-from: #0284c7;
+      --primary-to: #1d4ed8;
+      --header-bg: linear-gradient(135deg, #0f172a 0%, #1e3a8a 50%, #0369a1 100%);
+      --accent-color: #0284c7;
+      --bg-page: #f0f4f8;
+    }
+    body[data-theme="emerald"] {
+      --primary-from: #059669;
+      --primary-to: #0f766e;
+      --header-bg: linear-gradient(135deg, #064e3b 0%, #065f46 50%, #0f766e 100%);
+      --accent-color: #059669;
+      --bg-page: #ecfdf5;
+    }
+    body[data-theme="indigo"] {
+      --primary-from: #4f46e5;
+      --primary-to: #7e22ce;
+      --header-bg: linear-gradient(135deg, #1e1b4b 0%, #3730a3 50%, #6b21a8 100%);
+      --accent-color: #4f46e5;
+      --bg-page: #eef2ff;
+    }
+    body[data-theme="slate"] {
+      --primary-from: #334155;
+      --primary-to: #0f172a;
+      --header-bg: linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #334155 100%);
+      --accent-color: #334155;
+      --bg-page: #f1f5f9;
+    }
+
+    body {
+      font-family: 'Vazirmatn', sans-serif;
+      background-color: var(--bg-page);
+      transition: background-color 0.3s ease;
+    }
+    .theme-header { background: var(--header-bg); }
+    .theme-btn {
+      background: linear-gradient(135deg, var(--primary-from) 0%, var(--primary-to) 100%);
+    }
+    .form-sheet {
+      background: #ffffff;
+      border: 1.5px solid #94a3b8;
+      box-shadow: 0 12px 30px -8px rgba(15, 23, 42, 0.12);
+    }
+    .form-cell {
+      border: 1px solid #cbd5e1;
+      padding: 6px 10px;
+    }
+    .input-box {
+      width: 100%;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 0.55rem;
+      padding: 0.45rem 0.7rem;
+      font-size: 0.82rem;
+      transition: all 0.2s;
+      background-color: #f8fafc;
+    }
+    .input-box:focus {
+      outline: none;
+      border-color: var(--accent-color);
+      background-color: #ffffff;
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15);
+    }
+    .input-box:disabled {
+      background-color: #f1f5f9;
+      color: #64748b;
+      cursor: not-allowed;
+    }
+    .matrix-table th, .matrix-table td {
+      border: 1px solid #cbd5e1;
+      padding: 6px 8px;
+      font-size: 0.78rem;
+      vertical-align: middle;
+    }
+    .sig-box {
+      border: 1.5px dashed #94a3b8;
+      border-radius: 0.55rem;
+      min-height: 62px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #f8fafc;
+      overflow: hidden;
+    }
+    .sig-box img {
+      max-height: 58px;
+      max-width: 100%;
+      object-fit: contain;
+    }
+    .sig-box-sm {
+      border: 1px dashed #94a3b8;
+      border-radius: 0.4rem;
+      min-height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #f8fafc;
+      overflow: hidden;
+    }
+    .sig-box-sm img {
+      max-height: 36px;
+      max-width: 100%;
+      object-fit: contain;
+    }
+
+    @media print {
+      body { background: #ffffff !important; font-size: 10pt; }
+      header, .no-print, #loginScreen, #listSection, #settingsSection, #usersSection, #historySection { display: none !important; }
+      #appShell, #formSection { display: block !important; margin: 0 !important; padding: 0 !important; max-width: 100% !important; }
+      .form-sheet { box-shadow: none !important; border: 1.5px solid #000 !important; border-radius: 0 !important; }
+      .input-box { border: 1px solid #94a3b8 !important; background: #fff !important; padding: 3px 5px !important; font-size: 9pt !important; }
+      .matrix-table th, .matrix-table td { border: 1px solid #334155 !important; padding: 4px !important; font-size: 8.5pt !important; }
+      @page { size: A4 portrait; margin: 8mm; }
+    }
+  </style>
+</head>
+<body class="text-slate-800 min-h-screen" data-theme="ocean">
+
+  <!-- صفحه ورود -->
+  <div id="loginScreen" class="min-h-screen flex items-center justify-center p-4 theme-header">
+    <div class="bg-white/95 backdrop-blur rounded-3xl shadow-2xl w-full max-w-md p-8 border border-white/30">
+      <div class="text-center mb-6">
+        <div class="w-16 h-16 theme-btn text-white rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-lg text-2xl font-extrabold">
+          AM
+        </div>
+        <h1 class="text-xl font-extrabold text-slate-800">سامانه بررسی اقلام خودکفایی</h1>
+        <p class="text-xs text-slate-500 mt-1">آرمان موتور ارگ | کد فرم FO-PE-003</p>
+        <div id="cloudStatusLogin" class="mt-2 inline-flex items-center gap-1.5 text-[11px] px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 font-medium">
+          <span class="w-2 h-2 rounded-full bg-amber-400" id="cloudDotLogin"></span>
+          <span id="cloudTextLogin">در حال بررسی اتصال ابری...</span>
+        </div>
+      </div>
+
+      <form id="loginForm" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">نام کاربری</label>
+          <input type="text" id="loginUser" class="input-box text-left" dir="ltr" placeholder="نام کاربری خود را وارد کنید" required />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">رمز عبور</label>
+          <input type="password" id="loginPass" class="input-box text-left" dir="ltr" placeholder="••••" required />
+        </div>
+        <div id="loginError" class="hidden text-xs text-rose-600 bg-rose-50 border border-rose-200 p-2.5 rounded-xl font-medium"></div>
+        <button type="submit" class="w-full py-2.5 rounded-xl theme-btn hover:opacity-95 text-white font-bold shadow-md transition">
+          ورود به سامانه
+        </button>
+      </form>
+
+      <div class="mt-6 pt-4 border-t border-slate-100 text-[11px] text-slate-500">
+        <div class="font-bold text-slate-700 mb-1.5">حساب‌های پیش‌فرض (رمز همه: 1234):</div>
+        <div class="grid grid-cols-2 gap-1.5 leading-5">
+          <span>• <b class="text-sky-700">admin</b>: مدیر / تأیید نهایی</span>
+          <span>• <b class="text-slate-700">req</b>: متقاضی (ارسال‌کننده)</span>
+          <span>• <b class="text-slate-700">proj</b>: مهندسی پروژه</span>
+          <span>• <b class="text-slate-700">prod</b>: مهندسی محصول</span>
+          <span>• <b class="text-slate-700">mfg</b>: واحد تولید</span>
+          <span>• <b class="text-slate-700">peng</b>: مهندسی تولید</span>
+          <span>• <b class="text-slate-700">qc</b>: کنترل کیفیت</span>
+          <span>• <b class="text-slate-700">wh</b>: انبارها</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- پوسته اصلی سامانه -->
+  <div id="appShell" class="hidden">
+    <header class="theme-header text-white shadow-lg sticky top-0 z-30 no-print">
+      <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center font-extrabold text-white">
+            AM
+          </div>
+          <div>
+            <h1 class="font-bold text-sm sm:text-base flex items-center gap-2">
+              سامانه بررسی اقلام خودکفایی (FO-PE-003)
+              <span id="cloudBadgeHeader" class="text-[10px] px-2 py-0.5 rounded-full bg-white/15 text-amber-200 font-normal">آفلاین</span>
+            </h1>
+            <p class="text-[11px] text-white/80" id="userBadgeText"></p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap">
+          <button onclick="switchTab('list')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white/20 hover:bg-white/30 text-white transition">
+            کارتابل فعال
+          </button>
+          <button onclick="switchTab('history')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-500/90 hover:bg-emerald-500 text-white transition">
+            سابقه تأییدات نهایی
+          </button>
+          <button onclick="openNewRequestForm()" id="newReqBtn" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-sky-400 hover:bg-sky-300 text-slate-950 transition">
+            + ثبت درخواست جدید
+          </button>
+          <button onclick="exportToExcel()" id="excelBtn" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-400 hover:bg-amber-300 text-slate-950 transition">
+            خروجی اکسل
+          </button>
+          <button onclick="switchTab('settings')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white/15 hover:bg-white/25 text-white transition">
+            تنظیمات و تم
+          </button>
+          <button onclick="switchTab('users')" id="tabUsersBtn" class="hidden px-3 py-1.5 rounded-lg text-xs font-bold bg-white/15 hover:bg-white/25 text-white transition">
+            کاربران
+          </button>
+          <button onclick="logout()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-500/85 hover:bg-rose-600 text-white transition">
+            خروج
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto p-3 sm:p-6">
+
+      <!-- بخش ۱: کارتابل فعال -->
+      <section id="listSection" class="space-y-4">
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3" id="statsBar"></div>
+
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 flex flex-wrap gap-3 items-center justify-between">
+          <div class="flex flex-wrap gap-2 items-center flex-1">
+            <input type="text" id="searchInput" oninput="renderTable()" placeholder="جستجو بر اساس شماره فنی، نام قطعه، تأمین‌کننده یا کد پیگیری..." class="input-box max-w-sm" />
+            <select id="typeFilter" onchange="renderTable()" class="input-box max-w-[180px]">
+              <option value="ALL">همه انواع نمونه</option>
+              <option value="ارزیابی مقدماتی">ارزیابی مقدماتی</option>
+              <option value="نمونه اولیه">نمونه اولیه</option>
+              <option value="نمونه یک روز خط">نمونه یک روز خط</option>
+            </select>
+          </div>
+          <div class="text-[11px] text-slate-500" id="privacyNotice"></div>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-x-auto">
+          <table class="w-full text-right border-collapse">
+            <thead>
+              <tr class="bg-slate-100 text-slate-700 text-xs border-b border-slate-200">
+                <th class="p-3">کد پیگیری</th>
+                <th class="p-3">وضعیت نمونه</th>
+                <th class="p-3">نام خودرو / قطعه و شماره فنی</th>
+                <th class="p-3">تأمین‌کننده</th>
+                <th class="p-3">تعداد / مرتبه</th>
+                <th class="p-3">وضعیت فرآیند</th>
+                <th class="p-3 text-center">عملیات</th>
+              </tr>
+            </thead>
+            <tbody id="requestsTableBody" class="divide-y divide-slate-100 text-xs"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- بخش ۲: سابقه تأییدات نهایی -->
+      <section id="historySection" class="hidden space-y-4">
+        <div class="bg-white p-5 rounded-2xl shadow-sm border border-emerald-200">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <h2 class="font-extrabold text-sm text-emerald-900">سابقه تأییدات نهایی (آرشیو رسمی FO-PE-003)</h2>
+              <p class="text-[11px] text-slate-500 mt-0.5">تمامی پرونده‌هایی که به تأیید نهایی رسیده‌اند برای اطلاع همه واحدها در این بخش نمایش داده می‌شوند.</p>
+            </div>
+            <input type="text" id="historySearch" oninput="renderHistoryTable()" placeholder="جستجو در آرشیو..." class="input-box max-w-xs" />
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-right border-collapse text-xs">
+              <thead>
+                <tr class="bg-emerald-50 text-emerald-900 border-b border-emerald-200">
+                  <th class="p-3">کد پیگیری</th>
+                  <th class="p-3">وضعیت نمونه</th>
+                  <th class="p-3">قطعه / شماره فنی</th>
+                  <th class="p-3">تأمین‌کننده</th>
+                  <th class="p-3">رأی نهایی مهندسی محصول</th>
+                  <th class="p-3">تاریخ تأیید</th>
+                  <th class="p-3 text-center">مشاهده / PDF</th>
+                </tr>
+              </thead>
+              <tbody id="historyTableBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- بخش ۳: فرم اصلی FO-PE-003 -->
+      <section id="formSection" class="hidden space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 no-print">
+          <button onclick="switchTab(lastTab || 'list')" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold">
+            ← بازگشت
+          </button>
+          <div class="flex items-center gap-2">
+            <div id="formTopStatus" class="text-xs font-bold"></div>
+            <button onclick="printPDF()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow">
+              خروجی PDF / چاپ فرم A4
+            </button>
+          </div>
+        </div>
+
+        <div class="form-sheet rounded-2xl overflow-hidden">
+          <!-- سربرگ استاندارد مطابق فرم FO-PE-003 -->
+          <div class="grid grid-cols-1 md:grid-cols-12 bg-slate-50 border-b-2 border-slate-400">
+            <div class="md:col-span-3 form-cell flex flex-col justify-center items-center text-center theme-header text-white">
+              <div class="font-extrabold text-base">آرمان موتور ارگ</div>
+              <div class="text-[11px] text-white/80">معاونت فنی و مهندسی</div>
+            </div>
+            <div class="md:col-span-6 form-cell flex flex-col justify-center items-center text-center">
+              <h2 class="font-extrabold text-base sm:text-lg text-slate-800">بررسی اقلام خودکفایی</h2>
+              <span class="text-[11px] text-slate-500 mt-0.5">فرم ارزیابی نمونه اولیه، ارزیابی مقدماتی و یک روز خط</span>
+            </div>
+            <div class="md:col-span-3 form-cell text-[11px] space-y-0.5 bg-white">
+              <div class="flex justify-between"><span class="text-slate-500">کد سند:</span><b dir="ltr">FO-PE-003</b></div>
+              <div class="flex justify-between"><span class="text-slate-500">شماره بازنگری:</span><b>۰۲</b></div>
+              <div class="flex justify-between"><span class="text-slate-500">تاریخ بازنگری:</span><b>۰۳/۱۰/۱۱</b></div>
+              <div class="flex justify-between"><span class="text-slate-500">کد پیگیری:</span><b id="hdrTrackId" class="text-sky-700" dir="ltr">-</b></div>
+            </div>
+          </div>
+
+          <div class="p-3 sm:p-5 space-y-5">
+
+            <!-- بخش ۱: مشخصات درخواست‌کننده مطابق فرم -->
+            <div id="sec1Card" class="border border-sky-300 rounded-xl overflow-hidden">
+              <div class="theme-btn text-white px-4 py-2 text-xs font-bold flex justify-between items-center">
+                <span>بخش ۱: مشخصات قطعه، تأمین‌کننده و برگه ارسالی (تکمیل توسط درخواست‌کننده)</span>
+                <span id="hdrDate" class="text-[11px] font-normal text-white/90"></span>
+              </div>
+              <div class="p-3 bg-sky-50/30 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-700 mb-1">وضعیت / نوع نمونه *</label>
+                  <select id="f_sampleStatus" onchange="handleSampleStatusChange()" class="input-box font-bold border-sky-400">
+                    <option value="ارزیابی مقدماتی">ارزیابی مقدماتی</option>
+                    <option value="نمونه اولیه" selected>نمونه اولیه</option>
+                    <option value="نمونه یک روز خط">نمونه یک روز خط (مصرف یک روز خط)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-700 mb-1">نام خودرو / مدل *</label>
+                  <input type="text" id="f_vehicleModel" class="input-box" placeholder="مثلاً X3 Pro" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-700 mb-1">نام مواد / قطعه *</label>
+                  <input type="text" id="f_partName" class="input-box" placeholder="مثلاً مجموعه لوله اصلی فریم" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-700 mb-1">شماره فنی / نقشه *</label>
+                  <input type="text" id="f_partCode" class="input-box text-left" dir="ltr" placeholder="X3PR25-84079" />
+                </div>
+
+                <div class="sec1-extra">
+                  <label class="block text-[11px] font-bold text-slate-700 mb-1">نام تأمین‌کننده *</label>
+                  <input type="text" id="f_supplier" class="input-box" />
+                </div>
+                <div class="sec1-extra">
+                  <label class="block text-[11px] font-bold text-slate-700 mb-1">کد تأمین‌کننده</label>
+                  <input type="text" id="f_supplierCode" class="input-box text-left" dir="ltr" />
+                </div>
+                <div class="sec1-extra">
+                  <label class="block text-[11px] font-bold text-slate-700 mb-1">شماره قرارداد</label>
+                  <input type="text" id="f_contractNo" class="input-box text-left" dir="ltr" />
+                </div>
+                <div class="sec1-extra">
+                  <label class="block text-[11px] font-bold text-slate-700 mb-1">شماره فرم / نامه تأمین‌کننده (برگه ارسالی)</label>
+                  <input type="text" id="f_letterNo" class="input-box text-left" dir="ltr" />
+                </div>
+
+                <div class="sec1-extra">
+                  <label class="block text-[11px] font-bold text-slate-700 mb-1">تاریخ فرم / نامه تأمین‌کننده</label>
+                  <input type="text" id="f_letterDate" class="input-box" placeholder="1405/09/25" />
+                </div>
+                <div class="sec1-extra">
+                  <label class="block text-[11px] font-bold text-slate-700 mb-1">تاریخ ارسال به کارخانه</label>
+                  <input type="text" id="f_factorySendDate" class="input-box" placeholder="1405/09/26" />
+                </div>
+                <div class="sec1-extra">
+                  <label class="block text-[11px] font-bold text-slate-700 mb-1">تاریخ تحویل به مهندسی</label>
+                  <input type="text" id="f_engDeliveryDate" class="input-box" placeholder="1405/09/27" />
+                </div>
+                <div class="grid grid-cols-2 gap-2 sec1-extra">
+                  <div>
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1">تعداد نمونه *</label>
+                    <input type="text" id="f_sampleQty" class="input-box" placeholder="10 عدد" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1">مرتبه ارسال</label>
+                    <input type="text" id="f_submitRound" class="input-box" placeholder="مرتبه 1" />
+                  </div>
+                </div>
+
+                <div class="sm:col-span-2 md:col-span-4 sec1-extra">
+                  <label class="block text-[11px] font-bold text-slate-700 mb-1">سایر توضیحات مربوط به قطعه / کالا / نمونه</label>
+                  <input type="text" id="f_reqNote" class="input-box" placeholder="مثلاً اصلاح زاویه کوبش، توضیحات ارسال و..." />
+                </div>
+              </div>
+            </div>
+
+            <!-- بخش ۲: مهندسی پروژه -->
+            <div id="sec2Card" class="border border-indigo-300 rounded-xl overflow-hidden">
+              <div class="bg-gradient-to-r from-indigo-700 to-blue-700 text-white px-4 py-2 text-xs font-bold flex justify-between items-center">
+                <span>بخش ۲: مدارک ارسالی و نتایج بررسی مهندسی پروژه</span>
+                <span class="text-[11px] font-normal text-indigo-100">شامل دو امضا: بررسی‌کننده و تأییدکننده</span>
+              </div>
+              <div class="p-3 bg-indigo-50/20 space-y-3">
+                <div class="bg-white p-2.5 rounded-lg border border-indigo-200 flex flex-wrap items-center gap-4 text-xs">
+                  <span class="font-extrabold text-indigo-900">مدارک ارسالی تأمین‌کننده:</span>
+                  <label class="inline-flex items-center gap-1"><input type="checkbox" id="doc_dim" class="accent-indigo-600" /> تست ابعادی</label>
+                  <label class="inline-flex items-center gap-1"><input type="checkbox" id="doc_vis" class="accent-indigo-600" /> تست ظاهری</label>
+                  <label class="inline-flex items-center gap-1"><input type="checkbox" id="doc_func" class="accent-indigo-600" /> تست عملکردی</label>
+                  <label class="inline-flex items-center gap-1"><input type="checkbox" id="doc_assy" class="accent-indigo-600" /> تست مونتاژی</label>
+                  <label class="inline-flex items-center gap-1"><input type="checkbox" id="doc_mat" class="accent-indigo-600" /> آنالیز مواد</label>
+                  <label class="inline-flex items-center gap-1"><input type="checkbox" id="doc_other" class="accent-indigo-600" /> سایر</label>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-white p-3 rounded-lg border border-indigo-200 no-print">
+                  <div>
+                    <label class="block text-[11px] font-bold text-indigo-900 mb-1">آپلود نقشه مهندسی (کم‌حجم)</label>
+                    <input type="file" id="f_drawingFile" onchange="handleFileSelect(event, 'drawing')" class="text-[11px] block w-full" />
+                    <div id="drawingPreview_proj" class="mt-1 text-[11px]"></div>
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-bold text-indigo-900 mb-1">آپلود تست ریپورت (کم‌حجم)</label>
+                    <input type="file" id="f_testFile" onchange="handleFileSelect(event, 'test')" class="text-[11px] block w-full" />
+                    <div id="testPreview_proj" class="mt-1 text-[11px]"></div>
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-bold text-indigo-900 mb-1">لینک فایل‌های حجیم (گوگل درایو)</label>
+                    <input type="url" id="f_cloudLink" oninput="renderFilesPanels()" class="input-box text-left" dir="ltr" placeholder="https://drive.google.com/..." />
+                  </div>
+                </div>
+
+                <div class="overflow-x-auto bg-white rounded-lg">
+                  <table class="w-full matrix-table text-right">
+                    <thead class="bg-indigo-100 text-indigo-950">
+                      <tr>
+                        <th class="w-28">موضوع بررسی</th>
+                        <th>نتایج بررسی</th>
+                        <th class="w-36 text-center">وضعیت</th>
+                        <th class="w-32">بررسی‌کننده</th>
+                        <th class="w-24">تاریخ</th>
+                      </tr>
+                    </thead>
+                    <tbody id="projMatrixBody"></tbody>
+                  </table>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                  <div class="bg-white p-2.5 rounded-lg border border-indigo-200 grid grid-cols-3 gap-2 items-center">
+                    <div class="col-span-2 space-y-1">
+                      <div class="text-[11px] font-extrabold text-indigo-900">بررسی‌کننده / تهیه‌کننده (مهندسی پروژه)</div>
+                      <input type="text" id="p_prep_name" class="input-box" placeholder="نام و نام خانوادگی" />
+                      <input type="text" id="p_prep_date" class="input-box" placeholder="تاریخ (مثلاً 1405/09/28)" />
+                    </div>
+                    <div class="text-center">
+                      <div class="sig-box" id="sigView_proj_prep"></div>
+                      <button type="button" onclick="stampSignature('proj_prep')" id="sigBtn_proj_prep" class="mt-1 w-full py-1 rounded bg-indigo-100 text-indigo-800 text-[10px] font-bold no-print">درج امضای من</button>
+                    </div>
+                  </div>
+                  <div class="bg-white p-2.5 rounded-lg border border-indigo-200 grid grid-cols-3 gap-2 items-center">
+                    <div class="col-span-2 space-y-1">
+                      <div class="text-[11px] font-extrabold text-indigo-900">تأییدکننده (مهندسی پروژه)</div>
+                      <input type="text" id="p_app_name" class="input-box" placeholder="نام و نام خانوادگی" />
+                      <input type="text" id="p_app_date" class="input-box" placeholder="تاریخ (مثلاً 1405/09/28)" />
+                    </div>
+                    <div class="text-center">
+                      <div class="sig-box" id="sigView_proj_app"></div>
+                      <button type="button" onclick="stampSignature('proj_app')" id="sigBtn_proj_app" class="mt-1 w-full py-1 rounded bg-indigo-100 text-indigo-800 text-[10px] font-bold no-print">درج امضای من</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- بخش ۳: مهندسی محصول -->
+            <div id="sec3Card" class="border border-emerald-300 rounded-xl overflow-hidden">
+              <div class="bg-gradient-to-r from-emerald-700 to-teal-700 text-white px-4 py-2 text-xs font-bold flex justify-between items-center">
+                <span>بخش ۳: نتایج بررسی مهندسی محصول و اعلام نظر نهایی نمونه</span>
+                <span class="text-[11px] font-normal text-emerald-100">شامل دسترسی مستقیم به فایل‌ها + دو امضا</span>
+              </div>
+              <div class="p-3 bg-emerald-50/20 space-y-3">
+
+                <div class="bg-white p-3 rounded-lg border-2 border-emerald-200 flex flex-wrap items-center justify-between gap-3">
+                  <div class="text-xs font-extrabold text-emerald-900">مستندات و فایل‌های ارسالی از مهندسی پروژه (جهت فراخوانی و بررسی):</div>
+                  <div class="flex flex-wrap gap-3 text-xs" id="productFilesPanel">
+                    <span class="text-slate-400">هنوز فایلی آپلود نشده است.</span>
+                  </div>
+                </div>
+
+                <div class="overflow-x-auto bg-white rounded-lg">
+                  <table class="w-full matrix-table text-right">
+                    <thead class="bg-emerald-100 text-emerald-950">
+                      <tr>
+                        <th class="w-28">موضوع بررسی</th>
+                        <th>نتایج بررسی</th>
+                        <th class="w-36 text-center">وضعیت</th>
+                        <th class="w-32">بررسی‌کننده</th>
+                        <th class="w-24">تاریخ</th>
+                      </tr>
+                    </thead>
+                    <tbody id="prodMatrixBody"></tbody>
+                  </table>
+                </div>
+
+                <div class="bg-white p-3 rounded-lg border border-emerald-200 space-y-2.5">
+                  <div class="text-xs font-extrabold text-emerald-950">اعلام نظر نهایی در رابطه با نمونه مواد / قطعه / مجموعه (مهندسی محصول):</div>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2 text-xs">
+                    <label class="flex items-center gap-2 p-2 rounded-lg border border-slate-200 cursor-pointer hover:bg-emerald-50">
+                      <input type="radio" name="finalVerdictRadio" value="قبول و ارسال نمونه یک روز خط" class="accent-emerald-600" />
+                      <span>قبول و ارسال نمونه یک روز خط</span>
+                    </label>
+                    <label class="flex items-center gap-2 p-2 rounded-lg border border-slate-200 cursor-pointer hover:bg-emerald-50">
+                      <input type="radio" name="finalVerdictRadio" value="قبول و ارسال محموله انبوه" class="accent-emerald-600" />
+                      <span>قبول و ارسال محموله انبوه</span>
+                    </label>
+                    <label class="flex items-center gap-2 p-2 rounded-lg border border-slate-200 cursor-pointer hover:bg-rose-50">
+                      <input type="radio" name="finalVerdictRadio" value="مردود و ارسال مجدد نمونه اولیه" class="accent-rose-600" />
+                      <span>مردود و ارسال مجدد نمونه اولیه</span>
+                    </label>
+                    <label class="flex items-center gap-2 p-2 rounded-lg border border-slate-200 cursor-pointer hover:bg-rose-50">
+                      <input type="radio" name="finalVerdictRadio" value="مردود و ارسال مجدد یک روز خط" class="accent-rose-600" />
+                      <span>مردود و ارسال مجدد یک روز خط</span>
+                    </label>
+                  </div>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-center pt-1">
+                    <div class="sm:col-span-2">
+                      <input type="text" id="f_prodFinalNote" class="input-box" placeholder="توضیحات تکمیلی مهندسی محصول / تعداد مجاز یک روز خط..." />
+                    </div>
+                    <div class="flex items-center gap-2 text-xs bg-slate-50 p-2 rounded-lg border border-slate-200">
+                      <span class="font-bold">پیوست:</span>
+                      <label class="inline-flex items-center gap-1"><input type="radio" name="hasAttach" value="دارد" /> دارد</label>
+                      <label class="inline-flex items-center gap-1"><input type="radio" name="hasAttach" value="ندارد" checked /> ندارد</label>
+                      <input type="number" id="f_attachCount" class="input-box max-w-[70px] py-1" placeholder="تعداد" />
+                    </div>
+                  </div>
+
+                  <label class="inline-flex items-center gap-2 bg-amber-50 border border-amber-300 px-3 py-1.5 rounded-lg cursor-pointer no-print">
+                    <input type="checkbox" id="f_needDeptSurvey" onchange="toggleSurveySection()" class="w-4 h-4 accent-amber-600" />
+                    <span class="text-xs font-bold text-amber-900">ارجاع به سایر واحدها (تولید، مهندسی تولید، QC و انبار) جهت استعلام مصرف یک روز خط</span>
+                  </label>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                  <div class="bg-white p-2.5 rounded-lg border border-emerald-200 grid grid-cols-3 gap-2 items-center">
+                    <div class="col-span-2 space-y-1">
+                      <div class="text-[11px] font-extrabold text-emerald-900">بررسی‌کننده / تهیه‌کننده (مهندسی محصول)</div>
+                      <input type="text" id="m_prep_name" class="input-box" placeholder="نام و نام خانوادگی" />
+                      <input type="text" id="m_prep_date" class="input-box" placeholder="تاریخ (مثلاً 1405/09/28)" />
+                    </div>
+                    <div class="text-center">
+                      <div class="sig-box" id="sigView_prod_prep"></div>
+                      <button type="button" onclick="stampSignature('prod_prep')" id="sigBtn_prod_prep" class="mt-1 w-full py-1 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold no-print">درج امضای من</button>
+                    </div>
+                  </div>
+                  <div class="bg-white p-2.5 rounded-lg border border-emerald-200 grid grid-cols-3 gap-2 items-center">
+                    <div class="col-span-2 space-y-1">
+                      <div class="text-[11px] font-extrabold text-emerald-900">تأییدکننده (مهندسی محصول)</div>
+                      <input type="text" id="m_app_name" class="input-box" placeholder="نام و نام خانوادگی" />
+                      <input type="text" id="m_app_date" class="input-box" placeholder="تاریخ (مثلاً 1405/09/28)" />
+                    </div>
+                    <div class="text-center">
+                      <div class="sig-box" id="sigView_prod_app"></div>
+                      <button type="button" onclick="stampSignature('prod_app')" id="sigBtn_prod_app" class="mt-1 w-full py-1 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold no-print">درج امضای من</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- بخش ۴: استعلام وضعیت واحدها -->
+            <div id="deptSurveyBox" class="hidden border-2 border-amber-300 rounded-xl overflow-hidden">
+              <div class="bg-gradient-to-r from-amber-500 to-orange-500 text-white px-4 py-2 text-xs font-bold flex justify-between items-center">
+                <span>بخش ۴: فرم کمکی استعلام واحدهای اجرایی (تولید، مهندسی تولید، QC و انبار)</span>
+                <span class="text-[11px] bg-white/20 px-2 py-0.5 rounded">مخصوص مصرف یک روز خط</span>
+              </div>
+              <div class="p-3 bg-amber-50/30 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div id="deptCard_DEPT_PROD" class="bg-white p-3 rounded-xl border border-amber-200 space-y-2">
+                  <div class="text-xs font-extrabold text-slate-800">۱. نظر واحد تولید</div>
+                  <select id="f_srv_prod_status" class="input-box">
+                    <option value="">-- وضعیت --</option>
+                    <option value="موافق">موافق با اجرای یک روز خط</option>
+                    <option value="مشروط">موافق مشروط</option>
+                    <option value="مخالف">مخالف / دارای مانع</option>
+                  </select>
+                  <input type="text" id="f_srv_prod_note" class="input-box" placeholder="توضیحات تولید..." />
+                  <div class="sig-box-sm" id="sigView_dept_prod"></div>
+                  <button type="button" onclick="stampSignature('dept_prod')" id="sigBtn_dept_prod" class="w-full py-1 rounded bg-amber-100 text-amber-900 text-[10px] font-bold no-print">درج امضای تولید</button>
+                </div>
+
+                <div id="deptCard_DEPT_PENG" class="bg-white p-3 rounded-xl border border-amber-200 space-y-2">
+                  <div class="text-xs font-extrabold text-slate-800">۲. نظر مهندسی تولید</div>
+                  <select id="f_srv_peng_status" class="input-box">
+                    <option value="">-- وضعیت --</option>
+                    <option value="تأیید فرآیند">فرآیند و ابزار آماده است</option>
+                    <option value="نیازمند اصلاح">نیازمند اصلاح دستورالعمل/ابزار</option>
+                    <option value="عدم تأیید">عدم تأیید</option>
+                  </select>
+                  <input type="text" id="f_srv_peng_note" class="input-box" placeholder="توضیحات مهندسی تولید..." />
+                  <div class="sig-box-sm" id="sigView_dept_peng"></div>
+                  <button type="button" onclick="stampSignature('dept_peng')" id="sigBtn_dept_peng" class="w-full py-1 rounded bg-amber-100 text-amber-900 text-[10px] font-bold no-print">درج امضای مهندسی تولید</button>
+                </div>
+
+                <div id="deptCard_DEPT_QC" class="bg-white p-3 rounded-xl border border-amber-200 space-y-2">
+                  <div class="text-xs font-extrabold text-slate-800">۳. نظر کنترل کیفیت (QC)</div>
+                  <select id="f_srv_qc_status" class="input-box">
+                    <option value="">-- وضعیت --</option>
+                    <option value="طرح کنترل آماده است">طرح کنترل و گیج آماده است</option>
+                    <option value="تأیید مشروط">تأیید مشروط با بازرسی ۱۰۰٪</option>
+                    <option value="عدم تأیید">عدم تأیید</option>
+                  </select>
+                  <input type="text" id="f_srv_qc_note" class="input-box" placeholder="توضیحات کنترل کیفیت..." />
+                  <div class="sig-box-sm" id="sigView_dept_qc"></div>
+                  <button type="button" onclick="stampSignature('dept_qc')" id="sigBtn_dept_qc" class="w-full py-1 rounded bg-amber-100 text-amber-900 text-[10px] font-bold no-print">درج امضای کنترل کیفیت</button>
+                </div>
+
+                <div id="deptCard_DEPT_WH" class="bg-white p-3 rounded-xl border border-amber-200 space-y-2">
+                  <div class="text-xs font-extrabold text-slate-800">۴. نظر انبارها و لجستیک</div>
+                  <select id="f_srv_wh_status" class="input-box">
+                    <option value="">-- وضعیت --</option>
+                    <option value="آماده پذیرش و قرنطینه مجزا">آماده پذیرش و قرنطینه مجزا</option>
+                    <option value="محدودیت فضا">محدودیت فضا / بسته‌بندی</option>
+                    <option value="عدم آمادگی">عدم آمادگی</option>
+                  </select>
+                  <input type="text" id="f_srv_wh_note" class="input-box" placeholder="توضیحات انبار..." />
+                  <div class="sig-box-sm" id="sigView_dept_wh"></div>
+                  <button type="button" onclick="stampSignature('dept_wh')" id="sigBtn_dept_wh" class="w-full py-1 rounded bg-amber-100 text-amber-900 text-[10px] font-bold no-print">درج امضای انبار</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- بخش ۵: اختتام و تأیید نهایی پرونده -->
+            <div id="sec5Card" class="bg-slate-900 text-white p-3 rounded-xl flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <input type="checkbox" id="f_finalApprove" class="w-4 h-4 accent-emerald-400" />
+                <div>
+                  <div class="text-xs font-extrabold text-emerald-300">تأیید نهایی و انتقال به آرشیو رسمی (قابل مشاهده برای همه واحدها)</div>
+                  <div class="text-[11px] text-slate-300" id="finalMetaText">فقط توسط مدیر / تأییدکننده نهایی</div>
+                </div>
+              </div>
+              <div class="flex items-center gap-2">
+                <div class="bg-white rounded p-1 w-28 h-10 flex items-center justify-center overflow-hidden" id="sigView_final"></div>
+                <button type="button" onclick="stampSignature('final')" id="sigBtn_final" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold no-print">امضای نهایی</button>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-200 no-print">
+              <div class="text-xs text-slate-500" id="permissionHint"></div>
+              <div class="flex gap-2">
+                <button type="button" onclick="switchTab(lastTab || 'list')" class="px-5 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold">انصراف</button>
+                <button type="button" onclick="saveCurrentForm()" id="saveFormBtn" class="px-6 py-2 rounded-xl theme-btn text-white text-xs font-bold shadow-lg">ثبت و ذخیره فرم</button>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+      <!-- تنظیمات و تم -->
+      <section id="settingsSection" class="hidden space-y-5 max-w-4xl mx-auto">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 space-y-3">
+            <h3 class="font-extrabold text-sm text-slate-800">امضای الکترونیک من</h3>
+            <input type="file" accept="image/*" onchange="uploadUserSignature(event)" class="text-xs block w-full" />
+            <div class="sig-box" id="mySigPreview"></div>
+            <button onclick="clearMySignature()" class="text-xs text-rose-600 font-bold">حذف امضای فعلی</button>
+          </div>
+          <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 space-y-3">
+            <h3 class="font-extrabold text-sm text-slate-800">تغییر رمز عبور</h3>
+            <input type="password" id="cp_old" class="input-box text-left" dir="ltr" placeholder="رمز فعلی" />
+            <input type="password" id="cp_new" class="input-box text-left" dir="ltr" placeholder="رمز جدید" />
+            <button onclick="changeMyPassword()" class="w-full py-2 rounded-xl theme-btn text-white text-xs font-bold">ذخیره رمز جدید</button>
+          </div>
+        </div>
+        <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+          <h3 class="font-extrabold text-sm text-slate-800 mb-3">انتخاب تم رنگی سامانه</h3>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <button onclick="setTheme('ocean')" class="p-3 rounded-xl border-2 border-sky-500 bg-sky-50 text-sky-900 font-bold text-xs">آبی اقیانوسی</button>
+            <button onclick="setTheme('emerald')" class="p-3 rounded-xl border-2 border-emerald-500 bg-emerald-50 text-emerald-900 font-bold text-xs">سبز زمردی</button>
+            <button onclick="setTheme('indigo')" class="p-3 rounded-xl border-2 border-indigo-500 bg-indigo-50 text-indigo-900 font-bold text-xs">بنفش نیلی</button>
+            <button onclick="setTheme('slate')" class="p-3 rounded-xl border-2 border-slate-600 bg-slate-100 text-slate-900 font-bold text-xs">سرمه‌ای کلاسیک</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- مدیریت کاربران -->
+      <section id="usersSection" class="hidden space-y-4">
+        <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+          <h2 class="font-bold text-sm text-slate-800 mb-4">مدیریت کاربران سامانه</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-5 gap-3 mb-4">
+            <input type="text" id="newU_name" placeholder="نام و نام خانوادگی" class="input-box" />
+            <input type="text" id="newU_user" placeholder="نام کاربری" class="input-box" dir="ltr" />
+            <input type="text" id="newU_pass" placeholder="رمز عبور" class="input-box" dir="ltr" />
+            <select id="newU_role" class="input-box">
+              <option value="REQUESTER">متقاضی</option>
+              <option value="PROJECT_ENG">مهندسی پروژه</option>
+              <option value="PRODUCT_ENG">مهندسی محصول</option>
+              <option value="DEPT_PROD">واحد تولید</option>
+              <option value="DEPT_PENG">مهندسی تولید</option>
+              <option value="DEPT_QC">کنترل کیفیت</option>
+              <option value="DEPT_WH">انبارها</option>
+              <option value="ADMIN">مدیر / تأیید نهایی</option>
+            </select>
+            <button onclick="addNewUser()" class="rounded-xl theme-btn text-white text-xs font-bold py-2">+ افزودن کاربر</button>
+          </div>
+          <table class="w-full text-right text-xs border-collapse">
+            <thead>
+              <tr class="bg-slate-100 border-b"><th class="p-2.5">نام</th><th class="p-2.5">نام کاربری</th><th class="p-2.5">نقش</th><th class="p-2.5">امضا</th><th class="p-2.5">حذف</th></tr>
+            </thead>
+            <tbody id="usersTableBody" class="divide-y"></tbody>
+          </table>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+<script>
+  // =========================================================================
+  // تنظیمات اتصال به Firebase (پروژه amc-qc)
+  // فقط کافیست مقادیر firebaseConfig خود را از Project settings جایگزین کنید
+  // =========================================================================
+  const firebaseConfig = {
+    apiKey: "AIzaSyBgkfQeWzH4xF0AIs89sA-6ZhAXmg2RCxM",
+    authDomain: "amc-qc.firebaseapp.com",
+    projectId: "amc-qc",
+    storageBucket: "amc-qc.firebasestorage.app",
+    messagingSenderId: "998599036068",
+    appId: "1:998599036068:web:16223d7e9170bc3e9faa31",
+    measurementId: "G-6ECG1HXRC7"
+  };
+
+  let db = null;
+  let reqsCol = null;
+  let usersCol = null;
+  let isCloudConnected = false;
+
+  function setCloudBadge(connected, label) {
+    isCloudConnected = connected;
+    const dot = document.getElementById('cloudDotLogin');
+    const txt = document.getElementById('cloudTextLogin');
+    const hdr = document.getElementById('cloudBadgeHeader');
+    if (dot) dot.className = 'w-2 h-2 rounded-full ' + (connected ? 'bg-emerald-500' : 'bg-amber-400');
+    if (txt) txt.textContent = label;
+    if (hdr) {
+      hdr.textContent = connected ? 'آنلاین (Firebase)' : 'آفلاین (محلی)';
+      hdr.className = 'text-[10px] px-2 py-0.5 rounded-full font-normal ' + (connected ? 'bg-emerald-500/30 text-emerald-100' : 'bg-white/15 text-amber-200');
+    }
+  }
+
+  try {
+    if (firebaseConfig.apiKey && firebaseConfig.apiKey !== "YOUR_API_KEY") {
+      firebase.initializeApp(firebaseConfig);
+      db = firebase.firestore();
+      reqsCol = db.collection("fope003_requests");
+      usersCol = db.collection("fope003_users");
+      setCloudBadge(true, "متصل به فضای ابری (amc-qc)");
+
+      reqsCol.onSnapshot(snapshot => {
+        const cloudReqs = [];
+        snapshot.forEach(doc => cloudReqs.push(doc.data()));
+        if (cloudReqs.length > 0) {
+          requests = cloudReqs.sort((a, b) => (b.id > a.id ? 1 : -1));
+          localStorage.setItem(KEYS.REQS, JSON.stringify(requests));
+          if (currentUser) {
+            renderTable();
+            renderHistoryTable();
+          }
+        }
+      }, err => {
+        console.warn("خطا در خواندن درخواست‌ها از Firebase:", err);
+        setCloudBadge(false, "خطای اتصال ابری (حالت محلی فعال)");
+      });
+
+      usersCol.onSnapshot(snapshot => {
+        const cloudUsers = [];
+        snapshot.forEach(doc => cloudUsers.push(doc.data()));
+        if (cloudUsers.length > 0) {
+          users = cloudUsers;
+          localStorage.setItem(KEYS.USERS, JSON.stringify(users));
+          if (currentUser) renderUsersTable();
+        }
+      }, err => {
+        console.warn("خطا در خواندن کاربران از Firebase:", err);
+      });
+    } else {
+      setCloudBadge(false, "تنظیمات firebaseConfig وارد نشده (حالت محلی)");
+    }
+  } catch (e) {
+    console.warn("خطا در راه‌اندازی Firebase:", e);
+    setCloudBadge(false, "خطا در راه‌اندازی Firebase (حالت محلی)");
+  }
+
+  const KEYS = {
+    USERS: 'am_fope003_v4_users',
+    REQS: 'am_fope003_v4_reqs',
+    SESSION: 'am_fope003_v4_session',
+    THEME: 'am_fope003_v4_theme'
+  };
+
+  const CRITERIA = [
+    { key: 'dim', label: 'ابعادی و ظاهری' },
+    { key: 'func', label: 'عملکردی' },
+    { key: 'assy', label: 'مونتاژی' },
+    { key: 'mat', label: 'آنالیز مواد' },
+    { key: 'other', label: 'سایر موارد' }
+  ];
+
+  const ROLE_LABELS = {
+    ADMIN: 'مدیر / تأیید نهایی',
+    REQUESTER: 'متقاضی (ارسال‌کننده)',
+    PROJECT_ENG: 'مهندسی پروژه',
+    PRODUCT_ENG: 'مهندسی محصول',
+    DEPT_PROD: 'واحد تولید',
+    DEPT_PENG: 'مهندسی تولید',
+    DEPT_QC: 'کنترل کیفیت (QC)',
+    DEPT_WH: 'انبارها و لجستیک'
+  };
+
+  const DEPT_ROLES = ['DEPT_PROD', 'DEPT_PENG', 'DEPT_QC', 'DEPT_WH'];
+
+  const DEFAULT_USERS = [
+    { id: 'u1', name: 'مدیر فنی مهندسی', username: 'admin', pass: '1234', role: 'ADMIN', signature: '' },
+    { id: 'u2', name: 'کارشناس متقاضی', username: 'req', pass: '1234', role: 'REQUESTER', signature: '' },
+    { id: 'u3', name: 'مهندسی پروژه', username: 'proj', pass: '1234', role: 'PROJECT_ENG', signature: '' },
+    { id: 'u4', name: 'فرامرز پور (مهندسی محصول)', username: 'prod', pass: '1234', role: 'PRODUCT_ENG', signature: '' },
+    { id: 'u5', name: 'واحد تولید', username: 'mfg', pass: '1234', role: 'DEPT_PROD', signature: '' },
+    { id: 'u6', name: 'مهندسی تولید', username: 'peng', pass: '1234', role: 'DEPT_PENG', signature: '' },
+    { id: 'u7', name: 'کنترل کیفیت', username: 'qc', pass: '1234', role: 'DEPT_QC', signature: '' },
+    { id: 'u8', name: 'انبارها و لجستیک', username: 'wh', pass: '1234', role: 'DEPT_WH', signature: '' }
+  ];
+
+  function buildMatrixRows(prefix, tbodyId) {
+    document.getElementById(tbodyId).innerHTML = CRITERIA.map(c => `
+      <tr>
+        <td class="font-bold bg-slate-50">${c.label}</td>
+        <td><input type="text" id="${prefix}_${c.key}_note" class="input-box py-1" placeholder="نتایج بررسی..." /></td>
+        <td>
+          <select id="${prefix}_${c.key}_st" class="input-box py-1 text-center font-bold">
+            <option value="">--</option>
+            <option value="تأیید">تأیید</option>
+            <option value="تأیید مشروط">تأیید مشروط</option>
+            <option value="عدم تأیید">عدم تأیید</option>
+          </select>
+        </td>
+        <td><input type="text" id="${prefix}_${c.key}_by" class="input-box py-1" placeholder="نام بررسی‌کننده" /></td>
+        <td><input type="text" id="${prefix}_${c.key}_dt" class="input-box py-1 text-center" placeholder="تاریخ" /></td>
+      </tr>
+    `).join('');
+  }
+  buildMatrixRows('pm', 'projMatrixBody');
+  buildMatrixRows('mm', 'prodMatrixBody');
+
+  const SAMPLE_REQS = [
+    {
+      id: 'PE003-1405-001',
+      createdAt: '1405/09/25',
+      sampleStatus: 'نمونه اولیه',
+      vehicleModel: 'X3 Pro',
+      partName: 'مجموعه لوله اصلی فریم',
+      partCode: 'X3PR25-84079',
+      supplier: 'رادا جدید',
+      supplierCode: 'SUP-108',
+      contractNo: 'C-1403-44',
+      letterNo: 'L-982',
+      letterDate: '1405/09/22',
+      factorySendDate: '1405/09/24',
+      engDeliveryDate: '1405/09/25',
+      sampleQty: '10 عدد',
+      submitRound: '1',
+      reqNote: 'اصلاح زاویه کوبش',
+      docs: { dim: true, vis: true, func: false, assy: false, mat: false, other: false },
+      projMatrix: {
+        dim: { note: 'نتایج بررسی زاویه کوبش و فرم قطعه مطابق CF کنترلی می‌باشد', st: 'تأیید', by: 'مهندسی پروژه', dt: '1405/09/26' },
+        func: { note: '', st: '', by: '', dt: '' },
+        assy: { note: '', st: '', by: '', dt: '' },
+        mat: { note: '', st: '', by: '', dt: '' },
+        other: { note: '', st: '', by: '', dt: '' }
+      },
+      prodMatrix: {
+        dim: { note: '', st: 'تأیید', by: 'فرامرز پور', dt: '1405/09/27' },
+        func: { note: '', st: '', by: '', dt: '' },
+        assy: { note: '', st: 'تأیید', by: 'فرامرز پور', dt: '1405/09/27' },
+        mat: { note: '', st: '', by: '', dt: '' },
+        other: { note: '', st: '', by: '', dt: '' }
+      },
+      p_prep_name: 'کارشناس مهندسی پروژه', p_prep_date: '1405/09/26',
+      p_app_name: '', p_app_date: '',
+      m_prep_name: 'فرامرز پور', m_prep_date: '1405/09/27',
+      m_app_name: '', m_app_date: '',
+      cloudLink: '', drawingFile: null, testFile: null,
+      finalVerdict: 'قبول و ارسال نمونه یک روز خط',
+      prodFinalNote: 'تعداد ۵۰ عدد جهت یک روز خط ارسال شود.',
+      hasAttach: 'ندارد', attachCount: '',
+      needDeptSurvey: false,
+      srv_prod_status: '', srv_prod_note: '',
+      srv_peng_status: '', srv_peng_note: '',
+      srv_qc_status: '', srv_qc_note: '',
+      srv_wh_status: '', srv_wh_note: '',
+      finalApprove: false, finalApprovedBy: '', finalApprovedAt: '',
+      signatures: {}
+    }
+  ];
+
+  let users = JSON.parse(localStorage.getItem(KEYS.USERS)) || DEFAULT_USERS;
+  let requests = JSON.parse(localStorage.getItem(KEYS.REQS)) || SAMPLE_REQS;
+  let currentUser = JSON.parse(sessionStorage.getItem(KEYS.SESSION)) || null;
+  let editingId = null;
+  let lastTab = 'list';
+  let tempFiles = { drawing: null, test: null };
+  let tempSigs = {};
+
+  function setTheme(t) {
+    document.body.setAttribute('data-theme', t);
+    localStorage.setItem(KEYS.THEME, t);
+  }
+  setTheme(localStorage.getItem(KEYS.THEME) || 'ocean');
+
+  function persist() {
+    localStorage.setItem(KEYS.USERS, JSON.stringify(users));
+    localStorage.setItem(KEYS.REQS, JSON.stringify(requests));
+    if (currentUser) {
+      const u = users.find(x => x.id === currentUser.id);
+      if (u) { currentUser = u; sessionStorage.setItem(KEYS.SESSION, JSON.stringify(u)); }
+    }
+  }
+
+  document.getElementById('loginForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const u = document.getElementById('loginUser').value.trim();
+    const p = document.getElementById('loginPass').value.trim();
+    const found = users.find(x => x.username === u && x.pass === p);
+    if (!found) {
+      const err = document.getElementById('loginError');
+      err.textContent = 'نام کاربری یا رمز عبور اشتباه است.';
+      err.classList.remove('hidden');
+      return;
+    }
+    currentUser = found;
+    sessionStorage.setItem(KEYS.SESSION, JSON.stringify(found));
+    initApp();
+  });
+
+  function logout() {
+    currentUser = null;
+    sessionStorage.removeItem(KEYS.SESSION);
+    document.getElementById('appShell').classList.add('hidden');
+    document.getElementById('loginScreen').classList.remove('hidden');
+  }
+
+  function initApp() {
+    document.getElementById('loginScreen').classList.add('hidden');
+    document.getElementById('appShell').classList.remove('hidden');
+    document.getElementById('userBadgeText').textContent = `${currentUser.name} | ${ROLE_LABELS[currentUser.role]}`;
+    document.getElementById('newReqBtn').classList.toggle('hidden', !['ADMIN', 'REQUESTER'].includes(currentUser.role));
+    document.getElementById('tabUsersBtn').classList.toggle('hidden', currentUser.role !== 'ADMIN');
+    document.getElementById('excelBtn').classList.toggle('hidden', DEPT_ROLES.includes(currentUser.role));
+    document.getElementById('privacyNotice').textContent = DEPT_ROLES.includes(currentUser.role)
+      ? 'برای حفظ محرمانگی، فقط موارد ارجاع‌شده به واحد خودتان نمایش داده می‌شود.'
+      : '';
+    switchTab('list');
+  }
+
+  function switchTab(tab) {
+    if (['list', 'history'].includes(tab)) lastTab = tab;
+    ['listSection','historySection','formSection','settingsSection','usersSection'].forEach(id => document.getElementById(id).classList.add('hidden'));
+    if (tab === 'list') { document.getElementById('listSection').classList.remove('hidden'); renderTable(); }
+    if (tab === 'history') { document.getElementById('historySection').classList.remove('hidden'); renderHistoryTable(); }
+    if (tab === 'form') { document.getElementById('formSection').classList.remove('hidden'); }
+    if (tab === 'settings') { document.getElementById('settingsSection').classList.remove('hidden'); renderMySignature(); }
+    if (tab === 'users') { document.getElementById('usersSection').classList.remove('hidden'); renderUsersTable(); }
+  }
+
+  function computeFlowStatus(r) {
+    if (r.finalApprove) return { label: 'تأیید نهایی شده', badge: 'bg-emerald-100 text-emerald-800 border-emerald-300' };
+    if (r.finalVerdict && r.finalVerdict.includes('مردود')) return { label: 'مردود', badge: 'bg-rose-100 text-rose-800 border-rose-300' };
+    if (r.needDeptSurvey) return { label: 'ارجاع به واحدها (یک روز خط)', badge: 'bg-amber-100 text-amber-800 border-amber-300' };
+    if (r.finalVerdict) return { label: 'در انتظار تأیید نهایی', badge: 'bg-purple-100 text-purple-800 border-purple-300' };
+    return { label: 'در جریان بررسی فنی', badge: 'bg-sky-100 text-sky-800 border-sky-300' };
+  }
+
+  function renderTable() {
+    const q = document.getElementById('searchInput').value.trim().toLowerCase();
+    const tF = document.getElementById('typeFilter').value;
+    const isDept = DEPT_ROLES.includes(currentUser.role);
+
+    const active = requests.filter(r => !r.finalApprove && (!isDept || r.needDeptSurvey || r.sampleStatus === 'نمونه یک روز خط'));
+    document.getElementById('statsBar').innerHTML = `
+      <div class="bg-white p-3 rounded-xl border border-slate-200"><div class="text-[11px] text-slate-500">کل باز</div><div class="text-xl font-extrabold">${active.length}</div></div>
+      <div class="bg-sky-50 p-3 rounded-xl border border-sky-200"><div class="text-[11px] text-sky-700">ارزیابی مقدماتی</div><div class="text-xl font-extrabold">${active.filter(x=>x.sampleStatus==='ارزیابی مقدماتی').length}</div></div>
+      <div class="bg-indigo-50 p-3 rounded-xl border border-indigo-200"><div class="text-[11px] text-indigo-700">نمونه اولیه</div><div class="text-xl font-extrabold">${active.filter(x=>x.sampleStatus==='نمونه اولیه').length}</div></div>
+      <div class="bg-amber-50 p-3 rounded-xl border border-amber-200"><div class="text-[11px] text-amber-700">یک روز خط</div><div class="text-xl font-extrabold">${active.filter(x=>x.sampleStatus==='نمونه یک روز خط').length}</div></div>
+      <div class="bg-emerald-50 p-3 rounded-xl border border-emerald-200"><div class="text-[11px] text-emerald-700">آرشیو تأیید نهایی</div><div class="text-xl font-extrabold">${requests.filter(x=>x.finalApprove).length}</div></div>
+    `;
+
+    const filtered = active.filter(r => (tF === 'ALL' || r.sampleStatus === tF) && (!q || [r.id, r.partCode, r.partName, r.supplier, r.vehicleModel].some(v => (v||'').toLowerCase().includes(q))));
+    const tbody = document.getElementById('requestsTableBody');
+    if (!filtered.length) {
+      tbody.innerHTML = `<tr><td colspan="7" class="p-6 text-center text-slate-400">موردی در کارتابل شما یافت نشد.</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = filtered.map(r => {
+      const st = computeFlowStatus(r);
+      return `
+        <tr class="hover:bg-sky-50/40">
+          <td class="p-3 font-bold text-sky-800" dir="ltr">${r.id}</td>
+          <td class="p-3"><span class="px-2 py-0.5 rounded bg-slate-100 font-bold text-[11px]">${r.sampleStatus}</span></td>
+          <td class="p-3"><div class="font-bold">${r.vehicleModel} — ${r.partName}</div><div class="text-[11px] text-slate-500" dir="ltr">${r.partCode}</div></td>
+          <td class="p-3">${r.supplier}</td>
+          <td class="p-3">${r.sampleQty} / مرتبه ${r.submitRound||'-'}</td>
+          <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold border ${st.badge}">${st.label}</span></td>
+          <td class="p-3 text-center"><button onclick="openEditForm('${r.id}')" class="px-3 py-1.5 rounded-lg theme-btn text-white font-bold text-[11px]">باز کردن فرم</button></td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function renderHistoryTable() {
+    const q = document.getElementById('historySearch').value.trim().toLowerCase();
+    const list = requests.filter(r => r.finalApprove && (!q || [r.id, r.partCode, r.partName, r.supplier].some(v => (v||'').toLowerCase().includes(q))));
+    const tbody = document.getElementById('historyTableBody');
+    if (!list.length) {
+      tbody.innerHTML = `<tr><td colspan="7" class="p-6 text-center text-slate-400">هنوز پرونده تأیید نهایی‌شده‌ای ثبت نشده است.</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = list.map(r => `
+      <tr class="hover:bg-emerald-50/40">
+        <td class="p-3 font-bold text-emerald-800" dir="ltr">${r.id}</td>
+        <td class="p-3">${r.sampleStatus}</td>
+        <td class="p-3"><div class="font-bold">${r.partName}</div><div class="text-[11px] text-slate-500" dir="ltr">${r.partCode}</div></td>
+        <td class="p-3">${r.supplier}</td>
+        <td class="p-3 font-bold text-emerald-700">${r.finalVerdict||'-'}</td>
+        <td class="p-3">${r.finalApprovedAt||'-'}</td>
+        <td class="p-3 text-center"><button onclick="openEditForm('${r.id}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-bold text-[11px]">مشاهده و PDF</button></td>
+      </tr>
+    `).join('');
+  }
+
+  function handleSampleStatusChange() {
+    if (document.getElementById('f_sampleStatus').value === 'نمونه یک روز خط') {
+      document.getElementById('f_needDeptSurvey').checked = true;
+      toggleSurveySection();
+    }
+  }
+
+  function renderFilesPanels() {
+    const drawHtml = tempFiles.drawing
+      ? `<a href="${tempFiles.drawing.dataUrl}" download="${tempFiles.drawing.name}" class="px-2.5 py-1 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-800 font-bold underline">دانلود نقشه: ${tempFiles.drawing.name}</a>`
+      : '';
+    const testHtml = tempFiles.test
+      ? `<a href="${tempFiles.test.dataUrl}" download="${tempFiles.test.name}" class="px-2.5 py-1 rounded-lg bg-purple-50 border border-purple-200 text-purple-800 font-bold underline">دانلود تست ریپورت: ${tempFiles.test.name}</a>`
+      : '';
+    const cloud = document.getElementById('f_cloudLink').value.trim();
+    const cloudHtml = cloud
+      ? `<a href="${cloud}" target="_blank" class="px-2.5 py-1 rounded-lg bg-sky-50 border border-sky-200 text-sky-800 font-bold underline">باز کردن پوشه ابری (Google Drive)</a>`
+      : '';
+
+    document.getElementById('drawingPreview_proj').innerHTML = drawHtml;
+    document.getElementById('testPreview_proj').innerHTML = testHtml;
+    document.getElementById('productFilesPanel').innerHTML = (drawHtml + testHtml + cloudHtml) || '<span class="text-slate-400">هنوز فایلی توسط مهندسی پروژه یا درخواست‌کننده بارگذاری نشده است.</span>';
+  }
+
+  function handleFileSelect(event, type) {
+    const file = event.target.files[0];
+    if (!file) return;
+    if (file.size > 400 * 1024) {
+      alert('برای سازگاری با فضای ابری Firestore (محدودیت ۱ مگابایت به ازای هر فرم)، لطفاً فایل‌های بالای ۴۰۰ کیلوبایت را در Google Drive آپلود کرده و لینک آن را در کادر مربوطه وارد کنید.');
+      event.target.value = '';
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      tempFiles[type] = { name: file.name, dataUrl: reader.result };
+      renderFilesPanels();
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function openNewRequestForm() {
+    editingId = null;
+    tempFiles = { drawing: null, test: null };
+    tempSigs = {};
+    document.getElementById('hdrTrackId').textContent = `PE003-1405-${String(requests.length + 1).padStart(3, '0')}`;
+    document.getElementById('hdrDate').textContent = new Date().toLocaleDateString('fa-IR');
+
+    ['f_vehicleModel','f_partName','f_partCode','f_supplier','f_supplierCode','f_contractNo','f_letterNo',
+     'f_letterDate','f_factorySendDate','f_engDeliveryDate','f_sampleQty','f_submitRound','f_reqNote',
+     'f_cloudLink','p_prep_name','p_prep_date','p_app_name','p_app_date','m_prep_name','m_prep_date',
+     'm_app_name','m_app_date','f_prodFinalNote','f_attachCount','f_srv_prod_status','f_srv_prod_note',
+     'f_srv_peng_status','f_srv_peng_note','f_srv_qc_status','f_srv_qc_note','f_srv_wh_status','f_srv_wh_note'
+    ].forEach(id => document.getElementById(id).value = '');
+
+    document.getElementById('f_sampleStatus').value = 'نمونه اولیه';
+    ['dim','vis','func','assy','mat','other'].forEach(k => document.getElementById('doc_'+k).checked = false);
+    CRITERIA.forEach(c => {
+      ['note','st','by','dt'].forEach(f => {
+        document.getElementById(`pm_${c.key}_${f}`).value = '';
+        document.getElementById(`mm_${c.key}_${f}`).value = '';
+      });
+    });
+    document.querySelectorAll('input[name="finalVerdictRadio"]').forEach(r => r.checked = false);
+    document.querySelector('input[name="hasAttach"][value="ندارد"]').checked = true;
+    document.getElementById('f_needDeptSurvey').checked = false;
+    document.getElementById('f_finalApprove').checked = false;
+    document.getElementById('finalMetaText').textContent = 'فقط توسط مدیر / تأییدکننده نهایی';
+
+    renderFilesPanels();
+    renderAllSignatures();
+    applyAccess(null);
+    switchTab('form');
+  }
+
+  function openEditForm(id) {
+    const r = requests.find(x => x.id === id);
+    if (!r) return;
+    editingId = id;
+    tempFiles = { drawing: r.drawingFile || null, test: r.testFile || null };
+    tempSigs = { ...(r.signatures || {}) };
+
+    document.getElementById('hdrTrackId').textContent = r.id;
+    document.getElementById('hdrDate').textContent = r.createdAt;
+    document.getElementById('f_sampleStatus').value = r.sampleStatus || 'نمونه اولیه';
+    document.getElementById('f_vehicleModel').value = r.vehicleModel || '';
+    document.getElementById('f_partName').value = r.partName || '';
+    document.getElementById('f_partCode').value = r.partCode || '';
+    document.getElementById('f_supplier').value = r.supplier || '';
+    document.getElementById('f_supplierCode').value = r.supplierCode || '';
+    document.getElementById('f_contractNo').value = r.contractNo || '';
+    document.getElementById('f_letterNo').value = r.letterNo || '';
+    document.getElementById('f_letterDate').value = r.letterDate || '';
+    document.getElementById('f_factorySendDate').value = r.factorySendDate || '';
+    document.getElementById('f_engDeliveryDate').value = r.engDeliveryDate || '';
+    document.getElementById('f_sampleQty').value = r.sampleQty || '';
+    document.getElementById('f_submitRound').value = r.submitRound || '';
+    document.getElementById('f_reqNote').value = r.reqNote || '';
+
+    ['dim','vis','func','assy','mat','other'].forEach(k => document.getElementById('doc_'+k).checked = !!(r.docs && r.docs[k]));
+    document.getElementById('f_cloudLink').value = r.cloudLink || '';
+
+    CRITERIA.forEach(c => {
+      const pm = (r.projMatrix && r.projMatrix[c.key]) || {};
+      const mm = (r.prodMatrix && r.prodMatrix[c.key]) || {};
+      ['note','st','by','dt'].forEach(f => {
+        document.getElementById(`pm_${c.key}_${f}`).value = pm[f] || '';
+        document.getElementById(`mm_${c.key}_${f}`).value = mm[f] || '';
+      });
+    });
+
+    document.getElementById('p_prep_name').value = r.p_prep_name || '';
+    document.getElementById('p_prep_date').value = r.p_prep_date || '';
+    document.getElementById('p_app_name').value = r.p_app_name || '';
+    document.getElementById('p_app_date').value = r.p_app_date || '';
+    document.getElementById('m_prep_name').value = r.m_prep_name || '';
+    document.getElementById('m_prep_date').value = r.m_prep_date || '';
+    document.getElementById('m_app_name').value = r.m_app_name || '';
+    document.getElementById('m_app_date').value = r.m_app_date || '';
+
+    document.querySelectorAll('input[name="finalVerdictRadio"]').forEach(el => el.checked = (el.value === r.finalVerdict));
+    document.getElementById('f_prodFinalNote').value = r.prodFinalNote || '';
+    document.querySelectorAll('input[name="hasAttach"]').forEach(el => el.checked = (el.value === (r.hasAttach || 'ندارد')));
+    document.getElementById('f_attachCount').value = r.attachCount || '';
+    document.getElementById('f_needDeptSurvey').checked = !!r.needDeptSurvey;
+
+    document.getElementById('f_srv_prod_status').value = r.srv_prod_status || '';
+    document.getElementById('f_srv_prod_note').value = r.srv_prod_note || '';
+    document.getElementById('f_srv_peng_status').value = r.srv_peng_status || '';
+    document.getElementById('f_srv_peng_note').value = r.srv_peng_note || '';
+    document.getElementById('f_srv_qc_status').value = r.srv_qc_status || '';
+    document.getElementById('f_srv_qc_note').value = r.srv_qc_note || '';
+    document.getElementById('f_srv_wh_status').value = r.srv_wh_status || '';
+    document.getElementById('f_srv_wh_note').value = r.srv_wh_note || '';
+
+    document.getElementById('f_finalApprove').checked = !!r.finalApprove;
+    document.getElementById('finalMetaText').textContent = r.finalApprove ? `تأیید نهایی توسط ${r.finalApprovedBy} در تاریخ ${r.finalApprovedAt}` : 'فقط توسط مدیر / تأییدکننده نهایی';
+
+    renderFilesPanels();
+    renderAllSignatures();
+    applyAccess(r);
+    switchTab('form');
+  }
+
+  function applyAccess(r) {
+    const role = currentUser.role;
+    const isFinal = !!(r && r.finalApprove);
+    const isDept = DEPT_ROLES.includes(role);
+    const hideOther = isDept && !isFinal;
+
+    document.getElementById('sec2Card').classList.toggle('hidden', hideOther);
+    document.getElementById('sec3Card').classList.toggle('hidden', hideOther);
+    document.getElementById('sec5Card').classList.toggle('hidden', hideOther);
+    document.querySelectorAll('.sec1-extra').forEach(el => el.classList.toggle('hidden', hideOther));
+
+    const showSurvey = isFinal ? !!r?.needDeptSurvey : (document.getElementById('f_needDeptSurvey').checked || isDept);
+    document.getElementById('deptSurveyBox').classList.toggle('hidden', !showSurvey);
+    DEPT_ROLES.forEach(dr => {
+      document.getElementById('deptCard_'+dr).classList.toggle('hidden', hideOther && dr !== role);
+    });
+
+    const locked = isFinal && role !== 'ADMIN';
+    document.getElementById('saveFormBtn').classList.toggle('hidden', locked);
+    document.getElementById('f_finalApprove').disabled = (role !== 'ADMIN');
+    document.getElementById('sigBtn_final').disabled = (role !== 'ADMIN');
+
+    const st = r ? computeFlowStatus(r) : { label: 'ثبت درخواست جدید', badge: 'bg-sky-100 text-sky-800 border-sky-300' };
+    document.getElementById('formTopStatus').innerHTML = `<span class="px-3 py-1 rounded-full border ${st.badge}">${st.label}</span>`;
+    document.getElementById('permissionHint').textContent = isFinal ? 'این پرونده تأیید نهایی شده و در آرشیو رسمی قرار دارد.' : `دسترسی فعلی: ${ROLE_LABELS[role]}`;
+  }
+
+  function toggleSurveySection() {
+    document.getElementById('deptSurveyBox').classList.toggle('hidden', !document.getElementById('f_needDeptSurvey').checked);
+  }
+
+  function syncUserToCloud(u) {
+    if (usersCol && u && u.id) {
+      usersCol.doc(u.id).set(u).catch(err => console.warn("خطا در ذخیره کاربر در کلود:", err));
+    }
+  }
+
+  function uploadUserSignature(e) {
+    const f = e.target.files[0];
+    if (!f) return;
+    if (f.size > 300 * 1024) return alert('حجم تصویر امضا باید کمتر از ۳۰۰ کیلوبایت باشد.');
+    const reader = new FileReader();
+    reader.onload = () => {
+      const idx = users.findIndex(u => u.id === currentUser.id);
+      users[idx].signature = reader.result;
+      persist();
+      syncUserToCloud(users[idx]);
+      renderMySignature();
+      alert('امضای الکترونیک ذخیره شد.');
+    };
+    reader.readAsDataURL(f);
+  }
+  function clearMySignature() {
+    const idx = users.findIndex(u => u.id === currentUser.id);
+    users[idx].signature = '';
+    persist();
+    syncUserToCloud(users[idx]);
+    renderMySignature();
+  }
+  function renderMySignature() {
+    document.getElementById('mySigPreview').innerHTML = currentUser.signature
+      ? `<img src="${currentUser.signature}" />`
+      : '<span class="text-xs text-slate-400">امضایی ثبت نشده است</span>';
+  }
+  function stampSignature(slot) {
+    if (!currentUser.signature) return alert('ابتدا از بخش «تنظیمات و تم» امضای خود را آپلود کنید.');
+    tempSigs[slot] = currentUser.signature;
+    renderAllSignatures();
+  }
+  function renderAllSignatures() {
+    ['proj_prep','proj_app','prod_prep','prod_app','dept_prod','dept_peng','dept_qc','dept_wh','final'].forEach(slot => {
+      const el = document.getElementById('sigView_'+slot);
+      if (el) el.innerHTML = tempSigs[slot] ? `<img src="${tempSigs[slot]}" />` : '<span class="text-[10px] text-slate-400">بدون امضا</span>';
+    });
+  }
+
+  function changeMyPassword() {
+    const o = document.getElementById('cp_old').value.trim();
+    const n = document.getElementById('cp_new').value.trim();
+    if (!o || !n) return alert('هر دو فیلد را وارد کنید.');
+    if (o !== currentUser.pass) return alert('رمز فعلی اشتباه است.');
+    const idx = users.findIndex(u => u.id === currentUser.id);
+    users[idx].pass = n;
+    persist();
+    syncUserToCloud(users[idx]);
+    document.getElementById('cp_old').value = '';
+    document.getElementById('cp_new').value = '';
+    alert('رمز عبور تغییر کرد.');
+  }
+
+  function saveCurrentForm() {
+    const partCode = document.getElementById('f_partCode').value.trim();
+    const partName = document.getElementById('f_partName').value.trim();
+    if (!partCode || !partName) return alert('شماره فنی و نام قطعه الزامی است.');
+
+    const existing = editingId ? requests.find(x => x.id === editingId) : null;
+    const isFinalNow = document.getElementById('f_finalApprove').checked;
+    const vEl = document.querySelector('input[name="finalVerdictRadio"]:checked');
+    const aEl = document.querySelector('input[name="hasAttach"]:checked');
+
+    const projMatrix = {}, prodMatrix = {};
+    CRITERIA.forEach(c => {
+      projMatrix[c.key] = {
+        note: document.getElementById(`pm_${c.key}_note`).value.trim(),
+        st: document.getElementById(`pm_${c.key}_st`).value,
+        by: document.getElementById(`pm_${c.key}_by`).value.trim(),
+        dt: document.getElementById(`pm_${c.key}_dt`).value.trim()
+      };
+      prodMatrix[c.key] = {
+        note: document.getElementById(`mm_${c.key}_note`).value.trim(),
+        st: document.getElementById(`mm_${c.key}_st`).value,
+        by: document.getElementById(`mm_${c.key}_by`).value.trim(),
+        dt: document.getElementById(`mm_${c.key}_dt`).value.trim()
+      };
+    });
+
+    const record = {
+      id: existing ? existing.id : document.getElementById('hdrTrackId').textContent,
+      createdAt: existing ? existing.createdAt : document.getElementById('hdrDate').textContent,
+      sampleStatus: document.getElementById('f_sampleStatus').value,
+      vehicleModel: document.getElementById('f_vehicleModel').value.trim(),
+      partName, partCode,
+      supplier: document.getElementById('f_supplier').value.trim(),
+      supplierCode: document.getElementById('f_supplierCode').value.trim(),
+      contractNo: document.getElementById('f_contractNo').value.trim(),
+      letterNo: document.getElementById('f_letterNo').value.trim(),
+      letterDate: document.getElementById('f_letterDate').value.trim(),
+      factorySendDate: document.getElementById('f_factorySendDate').value.trim(),
+      engDeliveryDate: document.getElementById('f_engDeliveryDate').value.trim(),
+      sampleQty: document.getElementById('f_sampleQty').value.trim(),
+      submitRound: document.getElementById('f_submitRound').value.trim(),
+      reqNote: document.getElementById('f_reqNote').value.trim(),
+      docs: {
+        dim: document.getElementById('doc_dim').checked,
+        vis: document.getElementById('doc_vis').checked,
+        func: document.getElementById('doc_func').checked,
+        assy: document.getElementById('doc_assy').checked,
+        mat: document.getElementById('doc_mat').checked,
+        other: document.getElementById('doc_other').checked
+      },
+      cloudLink: document.getElementById('f_cloudLink').value.trim(),
+      drawingFile: tempFiles.drawing,
+      testFile: tempFiles.test,
+      projMatrix, prodMatrix,
+      p_prep_name: document.getElementById('p_prep_name').value.trim(),
+      p_prep_date: document.getElementById('p_prep_date').value.trim(),
+      p_app_name: document.getElementById('p_app_name').value.trim(),
+      p_app_date: document.getElementById('p_app_date').value.trim(),
+      m_prep_name: document.getElementById('m_prep_name').value.trim(),
+      m_prep_date: document.getElementById('m_prep_date').value.trim(),
+      m_app_name: document.getElementById('m_app_name').value.trim(),
+      m_app_date: document.getElementById('m_app_date').value.trim(),
+      finalVerdict: vEl ? vEl.value : '',
+      prodFinalNote: document.getElementById('f_prodFinalNote').value.trim(),
+      hasAttach: aEl ? aEl.value : 'ندارد',
+      attachCount: document.getElementById('f_attachCount').value.trim(),
+      needDeptSurvey: document.getElementById('f_needDeptSurvey').checked,
+      srv_prod_status: document.getElementById('f_srv_prod_status').value,
+      srv_prod_note: document.getElementById('f_srv_prod_note').value.trim(),
+      srv_peng_status: document.getElementById('f_srv_peng_status').value,
+      srv_peng_note: document.getElementById('f_srv_peng_note').value.trim(),
+      srv_qc_status: document.getElementById('f_srv_qc_status').value,
+      srv_qc_note: document.getElementById('f_srv_qc_note').value.trim(),
+      srv_wh_status: document.getElementById('f_srv_wh_status').value,
+      srv_wh_note: document.getElementById('f_srv_wh_note').value.trim(),
+      finalApprove: isFinalNow,
+      finalApprovedBy: isFinalNow ? (existing?.finalApprovedBy || currentUser.name) : '',
+      finalApprovedAt: isFinalNow ? (existing?.finalApprovedAt || new Date().toLocaleDateString('fa-IR')) : '',
+      signatures: tempSigs
+    };
+
+    if (existing) requests[requests.findIndex(x => x.id === editingId)] = record;
+    else requests.unshift(record);
+    persist();
+
+    if (reqsCol) {
+      reqsCol.doc(record.id).set(record)
+        .then(() => console.log("فرم در Firestore ثبت شد."))
+        .catch(err => alert("فرم در مرورگر ذخیره شد اما در فضای ابری ثبت نشد:\n" + err.message));
+    }
+
+    alert('فرم FO-PE-003 با موفقیت ذخیره شد.');
+    switchTab(isFinalNow ? 'history' : 'list');
+  }
+
+  function printPDF() { window.print(); }
+
+  function renderUsersTable() {
+    document.getElementById('usersTableBody').innerHTML = users.map(u => `
+      <tr>
+        <td class="p-2.5 font-bold">${u.name}</td>
+        <td class="p-2.5" dir="ltr">${u.username}</td>
+        <td class="p-2.5">${ROLE_LABELS[u.role]}</td>
+        <td class="p-2.5">${u.signature ? 'دارد' : 'ندارد'}</td>
+        <td class="p-2.5">${u.username !== 'admin' ? `<button onclick="deleteUser('${u.id}')" class="text-rose-600 font-bold">حذف</button>` : 'اصلی'}</td>
+      </tr>
+    `).join('');
+  }
+  function addNewUser() {
+    const name = document.getElementById('newU_name').value.trim();
+    const username = document.getElementById('newU_user').value.trim();
+    const pass = document.getElementById('newU_pass').value.trim();
+    const role = document.getElementById('newU_role').value;
+    if (!name || !username || !pass) return alert('همه فیلدها را پر کنید.');
+    const newUser = { id: 'u'+Date.now(), name, username, pass, role, signature: '' };
+    users.push(newUser);
+    persist();
+    syncUserToCloud(newUser);
+    renderUsersTable();
+  }
+  function deleteUser(id) {
+    users = users.filter(x => x.id !== id);
+    persist();
+    if (usersCol) usersCol.doc(id).delete().catch(e => console.warn(e));
+    renderUsersTable();
+  }
+
+  function exportToExcel() {
+    const rows = requests.map(r => ({
+      'کد پیگیری': r.id, 'وضعیت نمونه': r.sampleStatus, 'خودرو': r.vehicleModel,
+      'نام قطعه': r.partName, 'شماره فنی': r.partCode, 'تأمین‌کننده': r.supplier,
+      'شماره نامه': r.letterNo, 'تعداد': r.sampleQty, 'مرتبه': r.submitRound,
+      'رأی نهایی مهندسی محصول': r.finalVerdict,
+      'تأیید نهایی': r.finalApprove ? 'تأیید شده' : 'باز'
+    }));
+    const ws = XLSX.utils.json_to_sheet(rows);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'FO-PE-003');
+    XLSX.writeFile(wb, `ArmanMotor_FO-PE-003_${new Date().toISOString().slice(0,10)}.xlsx`);
+  }
+
+  if (currentUser) initApp();
+</script>
+</body>
+</html>
