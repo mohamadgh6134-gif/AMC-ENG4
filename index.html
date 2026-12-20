@@ -1077,7 +1077,12 @@
     editingId = null;
     tempFiles = { drawing: null, test: null };
     tempSigs = {};
-    document.getElementById('hdrTrackId').textContent = `PE003-1405-${String(requests.length + 1).padStart(3, '0')}`;
+    // تولید کد پیگیری یکتا بر اساس بزرگ‌ترین شماره موجود تا درخواست قبلی بازنویسی نشود
+    const maxNum = requests.reduce((max, r) => {
+      const m = (r.id || '').match(/(\d+)$/);
+      return m ? Math.max(max, parseInt(m[1], 10)) : max;
+    }, 0);
+    document.getElementById('hdrTrackId').textContent = `PE003-1405-${String(maxNum + 1).padStart(3, '0')}`;
     document.getElementById('hdrDate').textContent = new Date().toLocaleDateString('fa-IR');
 
     ['f_vehicleModel','f_partName','f_partCode','f_supplier','f_supplierCode','f_contractNo','f_letterNo',
